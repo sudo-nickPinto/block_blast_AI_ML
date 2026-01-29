@@ -8,10 +8,19 @@ Each user has their own stats, high scores, and settings.
 import json
 import os
 import uuid
+import hashlib
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
+
+try:
+    import requests
+    from PIL import Image
+    from io import BytesIO
+    DICEBEAR_AVAILABLE = True
+except ImportError:
+    DICEBEAR_AVAILABLE = False
 
 
 # Default data directory (in user's home folder)
@@ -27,7 +36,88 @@ def get_data_dir() -> Path:
     return data_dir
 
 
-# Premade avatar definitions
+# DiceBear avatar styles
+DICEBEAR_STYLES = [
+    "adventurer",
+    "adventurer-neutral", 
+    "avataaars",
+    "avataaars-neutral",
+    "big-ears",
+    "big-ears-neutral",
+    "big-smile",
+    "bottts",
+    "bottts-neutral",
+    "croodles",
+    "croodles-neutral",
+    "fun-emoji",
+    "icons",
+    "identicon",
+    "lorelei",
+    "lorelei-neutral",
+    "micah",
+    "miniavs",
+    "notionists",
+    "notionists-neutral",
+    "open-peeps",
+    "personas",
+    "pixel-art",
+    "pixel-art-neutral",
+    "rings",
+    "shapes",
+    "thumbs",
+]
+
+
+def generate_dicebear_avatar(seed: str, style: str = "adventurer", size: int = 128) -> Optional[bytes]:
+    """
+    Generate a DiceBear avatar.
+    
+    Args:
+        seed: Unique seed for the avatar (e.g., username or user ID)
+        style: DiceBear style name
+        size: Avatar size in pixels
+        
+    Returns:
+        PNG image bytes or None if failed
+    """
+    if not DICEBEAR_AVAILABLE:
+        return None
+    
+    try:
+        url = f"https://api.dicebear.com/7.x/{style}/png?seed={seed}&size={size}"
+        response = requests.get(url, timeout=10)
+        if response.status_code == 200:
+            return response.content
+        return None
+    except Exception:
+        return None
+
+
+def save_dicebear_avatar(data_dir: Path, user_id: str, seed: str, 
+                         style: str = "adventurer") -> Optional[str]:
+    """
+    Generate and save a DiceBear avatar locally.
+    
+    Returns the path to the saved avatar or None if failed.
+    """
+    avatar_data = generate_dicebear_avatar(seed, style, 128)
+    if not avatar_data:
+        return None
+    
+    avatars_dir = data_dir / "avatars"
+    avatars_dir.mkdir(exist_ok=True)
+    
+    avatar_path = avatars_dir / f"{user_id}.png"
+    
+    try:
+        with open(avatar_path, 'wb') as f:
+            f.write(avatar_data)
+        return str(avatar_path)
+    except Exception:
+        return None
+
+
+# Premade avatar definitions (fallback when DiceBear not available)
 PREMADE_AVATARS = [
     {"id": "avatar_01", "name": "Blue Circle", "color": "#54A0FF", "shape": "circle"},
     {"id": "avatar_02", "name": "Red Circle", "color": "#FF6B6B", "shape": "circle"},
@@ -44,6 +134,19 @@ PREMADE_AVATARS = [
     {"id": "avatar_13", "name": "Purple Diamond", "color": "#5F27CD", "shape": "diamond"},
     {"id": "avatar_14", "name": "Yellow Diamond", "color": "#FECA57", "shape": "diamond"},
     {"id": "avatar_15", "name": "Pink Diamond", "color": "#FF79C6", "shape": "diamond"},
+]
+
+
+# DiceBear style avatars (generated dynamically)
+DICEBEAR_AVATAR_OPTIONS = [
+    {"id": "dicebear_adventurer", "name": "Adventurer", "style": "adventurer"},
+    {"id": "dicebear_avataaars", "name": "Avataaars", "style": "avataaars"},
+    {"id": "dicebear_bottts", "name": "Robots", "style": "bottts"},
+    {"id": "dicebear_fun_emoji", "name": "Fun Emoji", "style": "fun-emoji"},
+    {"id": "dicebear_lorelei", "name": "Lorelei", "style": "lorelei"},
+    {"id": "dicebear_micah", "name": "Micah", "style": "micah"},
+    {"id": "dicebear_pixel_art", "name": "Pixel Art", "style": "pixel-art"},
+    {"id": "dicebear_thumbs", "name": "Thumbs", "style": "thumbs"},
 ]
 
 
@@ -120,11 +223,13 @@ class UserProfile:
     """User profile with name, avatar, and statistics."""
     id: str
     name: str
-    avatar_id: str  # ID of premade avatar or 'custom'
+    avatar_id: str  # ID of premade avatar, 'dicebear_<style>', or 'custom'
     avatar_custom_path: Optional[str] = None  # Path to custom avatar image
+    avatar_dicebear_style: Optional[str] = None  # DiceBear style if using DiceBear
     statistics: UserStatistics = field(default_factory=UserStatistics)
     created_at: str = field(default_factory=lambda: datetime.now().isoformat())
     last_played: str = field(default_factory=lambda: datetime.now().isoformat())
+    saved_game: Optional[dict] = None  # Saved game state for resume
     
     def get_avatar_info(self) -> dict:
         """Get avatar display information."""
@@ -132,6 +237,16 @@ class UserProfile:
             return {
                 "type": "custom",
                 "path": self.avatar_custom_path,
+            }
+        
+        # Check if it's a DiceBear avatar
+        if self.avatar_id.startswith('dicebear_'):
+            style = self.avatar_dicebear_style or self.avatar_id.replace('dicebear_', '').replace('_', '-')
+            return {
+                "type": "dicebear",
+                "style": style,
+                "seed": self.id,  # Use user ID as seed for consistent avatar
+                "path": self.avatar_custom_path,  # May have cached path
             }
         
         # Find premade avatar
@@ -143,7 +258,7 @@ class UserProfile:
                 }
         
         # Default fallback
-        return PREMADE_AVATARS[0]
+        return {**PREMADE_AVATARS[0], "type": "premade"}
     
     def update_last_played(self):
         """Update last played timestamp."""
@@ -156,9 +271,11 @@ class UserProfile:
             "name": self.name,
             "avatar_id": self.avatar_id,
             "avatar_custom_path": self.avatar_custom_path,
+            "avatar_dicebear_style": self.avatar_dicebear_style,
             "statistics": self.statistics.to_dict(),
             "created_at": self.created_at,
             "last_played": self.last_played,
+            "saved_game": self.saved_game,
         }
     
     @classmethod
@@ -170,9 +287,11 @@ class UserProfile:
             name=data["name"],
             avatar_id=data.get("avatar_id", "avatar_01"),
             avatar_custom_path=data.get("avatar_custom_path"),
+            avatar_dicebear_style=data.get("avatar_dicebear_style"),
             statistics=stats,
             created_at=data.get("created_at", datetime.now().isoformat()),
             last_played=data.get("last_played", datetime.now().isoformat()),
+            saved_game=data.get("saved_game"),
         )
 
 
@@ -180,10 +299,8 @@ class UserManager:
     """
     Manages multiple user profiles with persistent storage.
     
-    Max 10 users per device.
+    No limit on number of users.
     """
-    
-    MAX_USERS = 10
     
     def __init__(self, data_dir: Optional[Path] = None):
         """
@@ -234,8 +351,8 @@ class UserManager:
     
     @property
     def can_create_user(self) -> bool:
-        """Check if a new user can be created."""
-        return self.user_count < self.MAX_USERS
+        """Check if a new user can be created (always True - no limit)."""
+        return True
     
     @property
     def current_user(self) -> Optional[UserProfile]:
@@ -411,3 +528,99 @@ class UserManager:
     def get_premade_avatars(self) -> List[dict]:
         """Get list of all premade avatars."""
         return PREMADE_AVATARS.copy()
+    
+    def get_dicebear_options(self) -> List[dict]:
+        """Get list of DiceBear avatar style options."""
+        return DICEBEAR_AVATAR_OPTIONS.copy()
+    
+    def set_dicebear_avatar(self, user_id: str, style: str) -> bool:
+        """
+        Set a DiceBear avatar for a user.
+        
+        Args:
+            user_id: ID of user
+            style: DiceBear style name (e.g., 'adventurer', 'bottts')
+        """
+        if user_id not in self._users:
+            return False
+        
+        user = self._users[user_id]
+        user.avatar_id = f"dicebear_{style.replace('-', '_')}"
+        user.avatar_dicebear_style = style
+        
+        # Try to cache the avatar locally
+        avatar_path = save_dicebear_avatar(self.data_dir, user_id, user_id, style)
+        if avatar_path:
+            user.avatar_custom_path = avatar_path
+        
+        self._save_users()
+        return True
+    
+    def refresh_dicebear_avatar(self, user_id: str) -> bool:
+        """Regenerate the DiceBear avatar with a new seed."""
+        if user_id not in self._users:
+            return False
+        
+        user = self._users[user_id]
+        if not user.avatar_id.startswith('dicebear_'):
+            return False
+        
+        style = user.avatar_dicebear_style or 'adventurer'
+        new_seed = f"{user_id}_{datetime.now().timestamp()}"
+        
+        avatar_path = save_dicebear_avatar(self.data_dir, user_id, new_seed, style)
+        if avatar_path:
+            user.avatar_custom_path = avatar_path
+            self._save_users()
+            return True
+        
+        return False
+    
+    def save_game_state(self, user_id: str, game_state: dict) -> bool:
+        """
+        Save game state for a user.
+        
+        Args:
+            user_id: ID of user to save game for
+            game_state: Game state dictionary from Game.to_dict()
+        """
+        if user_id not in self._users:
+            return False
+        
+        self._users[user_id].saved_game = game_state
+        self._save_users()
+        return True
+    
+    def get_saved_game(self, user_id: str) -> Optional[dict]:
+        """
+        Get saved game state for a user.
+        
+        Args:
+            user_id: ID of user
+            
+        Returns:
+            Game state dict or None if no saved game
+        """
+        if user_id not in self._users:
+            return None
+        return self._users[user_id].saved_game
+    
+    def clear_saved_game(self, user_id: str) -> bool:
+        """
+        Clear saved game state for a user.
+        
+        Args:
+            user_id: ID of user
+        """
+        if user_id not in self._users:
+            return False
+        
+        self._users[user_id].saved_game = None
+        self._save_users()
+        return True
+    
+    def has_saved_game(self, user_id: str) -> bool:
+        """Check if user has a saved game."""
+        if user_id not in self._users:
+            return False
+        return self._users[user_id].saved_game is not None

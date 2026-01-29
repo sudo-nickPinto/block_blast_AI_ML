@@ -6,7 +6,7 @@ Main game controller that coordinates board, blocks, and scoring.
 
 import numpy as np
 from dataclasses import dataclass, field
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, Dict
 from enum import Enum
 
 from blockblast.core.board import Board, ClearResult
@@ -84,9 +84,15 @@ class Game:
         # Track statistics
         self.total_blocks_placed = 0
         self.total_lines_cleared = 0
+        self.blocks_placed_by_type: Dict[str, int] = {}
+        self.best_combo_this_game = 0
         
         # Start the first turn
         self._start_new_turn()
+    
+    def _track_block_placed(self, block_name: str) -> None:
+        """Track block type placement for statistics."""
+        self.blocks_placed_by_type[block_name] = self.blocks_placed_by_type.get(block_name, 0) + 1
     
     def _start_new_turn(self) -> None:
         """Generate new blocks and start a new turn."""
@@ -117,6 +123,8 @@ class Game:
         self.blocks_placed_this_turn = 0
         self.total_blocks_placed = 0
         self.total_lines_cleared = 0
+        self.blocks_placed_by_type = {}
+        self.best_combo_this_game = 0
         self._start_new_turn()
     
     def get_block(self, index: int) -> Optional[Block]:
@@ -216,9 +224,12 @@ class Game:
             )
         
         # Place the block
-        cells_placed = self.board.place_block(block.cells, position)
+        cells_placed = self.board.place_block(block.cells, position, block.color)
         self.total_blocks_placed += 1
         self.blocks_placed_this_turn += 1
+        
+        # Track block type for statistics
+        self._track_block_placed(block.name)
         
         # Remove the block from available blocks
         self.available_blocks.pop(block_index)
@@ -230,6 +241,9 @@ class Game:
         # Calculate score
         if clear_result.total_lines > 0:
             score_event = self.scoring.calculate_clear_score(clear_result.total_lines)
+            # Track best combo
+            if self.scoring.combo_streak > self.best_combo_this_game:
+                self.best_combo_this_game = self.scoring.combo_streak
         else:
             self.scoring.on_placement_no_clear()
             score_event = None
@@ -268,6 +282,78 @@ class Game:
             state=self.state,
             turn_number=self.turn_number
         )
+    
+    def to_dict(self) -> dict:
+        """Serialize game state to dictionary for saving."""
+        # Serialize blocks
+        blocks_data = []
+        for block in self.available_blocks:
+            blocks_data.append({
+                'name': block.name,
+                'color': block.color
+            })
+        
+        # Serialize board colors
+        colors_data = {f"{r},{c}": list(color) 
+                       for (r, c), color in self.board.colors.items()}
+        
+        return {
+            'board_grid': self.board.grid.tolist(),
+            'board_colors': colors_data,
+            'available_blocks': blocks_data,
+            'blocks_placed_this_turn': self.blocks_placed_this_turn,
+            'score': self.scoring.score,
+            'high_score': self.scoring.high_score,
+            'combo_streak': self.scoring.combo_streak,
+            'state': self.state.value,
+            'turn_number': self.turn_number,
+            'total_blocks_placed': self.total_blocks_placed,
+            'total_lines_cleared': self.total_lines_cleared,
+            'blocks_placed_by_type': self.blocks_placed_by_type,
+            'best_combo_this_game': self.best_combo_this_game,
+        }
+    
+    @classmethod
+    def from_dict(cls, data: dict, seed: Optional[int] = None) -> 'Game':
+        """Restore game state from dictionary."""
+        from blockblast.core.blocks import Block, create_block, BLOCK_SHAPES
+        
+        game = cls(seed=seed)
+        
+        # Restore board
+        game.board.grid = np.array(data['board_grid'], dtype=np.int8)
+        
+        # Restore board colors
+        game.board.colors = {}
+        for key, color in data.get('board_colors', {}).items():
+            r, c = map(int, key.split(','))
+            game.board.colors[(r, c)] = tuple(color)
+        
+        # Restore available blocks
+        game.available_blocks = []
+        for block_data in data.get('available_blocks', []):
+            block = create_block(block_data['name'])
+            block.color = tuple(block_data['color'])
+            game.available_blocks.append(block)
+        
+        # Restore game state
+        game.blocks_placed_this_turn = data.get('blocks_placed_this_turn', 0)
+        game.scoring.score = data.get('score', 0)
+        game.scoring.high_score = data.get('high_score', 0)
+        game.scoring.combo_streak = data.get('combo_streak', 0)
+        game.state = GameState(data.get('state', 'playing'))
+        game.turn_number = data.get('turn_number', 1)
+        game.total_blocks_placed = data.get('total_blocks_placed', 0)
+        game.total_lines_cleared = data.get('total_lines_cleared', 0)
+        game.blocks_placed_by_type = data.get('blocks_placed_by_type', {})
+        game.best_combo_this_game = data.get('best_combo_this_game', 0)
+        
+        return game
+    
+    def has_active_game(self) -> bool:
+        """Check if there's an active game in progress."""
+        return (self.state == GameState.PLAYING and 
+                (self.total_blocks_placed > 0 or self.turn_number > 1))
     
     @property
     def score(self) -> int:

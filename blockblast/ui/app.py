@@ -145,17 +145,17 @@ class Slider:
 def draw_avatar(screen: pygame.Surface, avatar_info: dict, 
                 x: int, y: int, size: int):
     """Draw an avatar."""
-    if avatar_info.get("type") == "custom" and avatar_info.get("path"):
-        # Try to load custom image
+    # Try to load custom or DiceBear image
+    if avatar_info.get("type") in ("custom", "dicebear") and avatar_info.get("path"):
         try:
             img = pygame.image.load(avatar_info["path"])
-            img = pygame.transform.scale(img, (size, size))
+            img = pygame.transform.smoothscale(img, (size, size))
             screen.blit(img, (x, y))
             return
         except:
             pass
     
-    # Draw premade avatar
+    # Draw premade avatar (fallback)
     color_str = avatar_info.get("color", "#54A0FF")
     # Parse hex color
     color = tuple(int(color_str[i:i+2], 16) for i in (1, 3, 5))
@@ -317,7 +317,8 @@ class BlockBlastApp:
             self._render()
             self.clock.tick(60)
         
-        # Save settings on exit
+        # Save game state and settings on exit
+        self._save_current_game()
         self.settings.save(self.user_manager.data_dir / "settings.json")
         pygame.quit()
     
@@ -395,6 +396,7 @@ class BlockBlastApp:
         
         if key == pygame.K_ESCAPE:
             if self.current_screen == Screen.GAME:
+                self._save_current_game()
                 self.current_screen = Screen.HOME
             elif self.current_screen in (Screen.STATISTICS, Screen.SETTINGS, Screen.PROFILE_EDIT):
                 self.current_screen = Screen.HOME
@@ -467,8 +469,8 @@ class BlockBlastApp:
             if y > h - 150:
                 break
             
-            # User card
-            card_rect = pygame.Rect(w//2 - 200, y, 400, 70)
+            # User card (clickable area for selection)
+            card_rect = pygame.Rect(w//2 - 200, y, 300, 70)
             pygame.draw.rect(self.screen, self.theme.button_bg, card_rect, border_radius=10)
             
             # Avatar
@@ -486,30 +488,56 @@ class BlockBlastApp:
             )
             self.screen.blit(score_text, (card_rect.x + 80, y + 40))
             
-            # Store for click detection
+            # Store for click detection (select user)
             btn = Button(card_rect, "", self.font_medium, 
                         self.theme.button_bg, self.theme.button_hover,
                         self.theme.text_primary)
             btn._user_id = user.id
+            btn._action = "select_user"
             self.buttons.append(btn)
+            
+            # Edit button
+            edit_rect = pygame.Rect(w//2 + 110, y + 15, 40, 40)
+            pygame.draw.rect(self.screen, self.theme.text_accent, edit_rect, border_radius=8)
+            edit_text = self.font_small.render("✎", True, self.theme.background)
+            self.screen.blit(edit_text, edit_text.get_rect(center=edit_rect.center))
+            
+            edit_btn = Button(edit_rect, "Edit", self.font_small,
+                            self.theme.text_accent, self.theme.text_accent,
+                            self.theme.background)
+            edit_btn._user_id = user.id
+            edit_btn._action = "edit_user"
+            self.buttons.append(edit_btn)
+            
+            # Delete button
+            delete_rect = pygame.Rect(w//2 + 160, y + 15, 40, 40)
+            delete_color = (200, 80, 80)  # Red-ish
+            pygame.draw.rect(self.screen, delete_color, delete_rect, border_radius=8)
+            delete_text = self.font_small.render("✕", True, (255, 255, 255))
+            self.screen.blit(delete_text, delete_text.get_rect(center=delete_rect.center))
+            
+            delete_btn = Button(delete_rect, "Delete", self.font_small,
+                              delete_color, delete_color, (255, 255, 255))
+            delete_btn._user_id = user.id
+            delete_btn._action = "delete_user"
+            self.buttons.append(delete_btn)
         
         # Create new user button
-        if self.user_manager.can_create_user:
-            new_btn_rect = pygame.Rect(w//2 - 100, h - 120, 200, 50)
-            pygame.draw.rect(self.screen, self.theme.text_accent, new_btn_rect, border_radius=10)
-            new_text = self.font_medium.render("+ New Player", True, self.theme.background)
-            new_rect = new_text.get_rect(center=new_btn_rect.center)
-            self.screen.blit(new_text, new_rect)
-            
-            btn = Button(new_btn_rect, "", self.font_medium,
-                        self.theme.text_accent, self.theme.text_accent,
-                        self.theme.background)
-            btn._action = "new_user"
-            self.buttons.append(btn)
+        new_btn_rect = pygame.Rect(w//2 - 100, h - 120, 200, 50)
+        pygame.draw.rect(self.screen, self.theme.text_accent, new_btn_rect, border_radius=10)
+        new_text = self.font_medium.render("+ New Player", True, self.theme.background)
+        new_rect = new_text.get_rect(center=new_btn_rect.center)
+        self.screen.blit(new_text, new_rect)
+        
+        btn = Button(new_btn_rect, "", self.font_medium,
+                    self.theme.text_accent, self.theme.text_accent,
+                    self.theme.background)
+        btn._action = "new_user"
+        self.buttons.append(btn)
         
         # User count
         count_text = self.font_tiny.render(
-            f"{self.user_manager.user_count}/{self.user_manager.MAX_USERS} players",
+            f"{self.user_manager.user_count} players",
             True, self.theme.text_secondary
         )
         count_rect = count_text.get_rect(centerx=w//2, bottom=h - 20)
@@ -519,10 +547,26 @@ class BlockBlastApp:
         """Handle click on user select screen."""
         for btn in self.buttons:
             if btn.rect.collidepoint(pos):
-                if hasattr(btn, '_user_id'):
-                    self.user_manager.select_user(btn._user_id)
+                action = getattr(btn, '_action', None)
+                user_id = getattr(btn, '_user_id', None)
+                
+                if action == "select_user" and user_id:
+                    self.user_manager.select_user(user_id)
                     self.current_screen = Screen.HOME
-                elif hasattr(btn, '_action') and btn._action == "new_user":
+                    return
+                elif action == "edit_user" and user_id:
+                    # Edit this user's profile
+                    user = self.user_manager.get_user(user_id)
+                    if user:
+                        self.user_manager.select_user(user_id)
+                        self.current_screen = Screen.PROFILE_EDIT
+                        self.name_input = user.name
+                    return
+                elif action == "delete_user" and user_id:
+                    # Delete this user
+                    self.user_manager.delete_user(user_id)
+                    return
+                elif action == "new_user":
                     # Create a new user with default name
                     user = self.user_manager.create_user(
                         f"Player {self.user_manager.user_count + 1}"
@@ -531,6 +575,7 @@ class BlockBlastApp:
                         self.user_manager.select_user(user.id)
                         self.current_screen = Screen.PROFILE_EDIT
                         self.name_input = user.name
+                    return
     
     # ========================================================================
     # HOME SCREEN
@@ -570,11 +615,14 @@ class BlockBlastApp:
         center_x = w // 2
         start_y = h // 2 - 80
         
+        # Check if user has a saved game
+        has_saved = user and self.user_manager.has_saved_game(user.id)
+        
         menu_items = [
-            ("Play", "play"),
+            ("Resume" if has_saved else "Play", "play"),
             ("Statistics", "statistics"),
             ("Settings", "settings"),
-            ("Switch Player", "switch_player"),
+            ("Select Player", "switch_player"),
         ]
         
         for i, (text, action) in enumerate(menu_items):
@@ -605,7 +653,7 @@ class BlockBlastApp:
             if btn.rect.collidepoint(pos):
                 action = getattr(btn, '_action', None)
                 if action == "play":
-                    self._start_new_game()
+                    self._load_or_start_game()
                     self.current_screen = Screen.GAME
                 elif action == "statistics":
                     self.current_screen = Screen.STATISTICS
@@ -623,11 +671,36 @@ class BlockBlastApp:
     # GAME SCREEN
     # ========================================================================
     
+    def _load_or_start_game(self):
+        """Load saved game if available, otherwise start new game."""
+        user = self.user_manager.current_user
+        if user:
+            saved_game = self.user_manager.get_saved_game(user.id)
+            if saved_game:
+                self.game = Game.from_dict(saved_game)
+                self.game_start_time = time.time()
+                self.dragging_block = None
+                return
+        
+        self._start_new_game()
+    
     def _start_new_game(self):
         """Start a new game."""
         self.game = Game()
         self.game_start_time = time.time()
         self.dragging_block = None
+        
+        # Clear any saved game for current user
+        user = self.user_manager.current_user
+        if user:
+            self.user_manager.clear_saved_game(user.id)
+    
+    def _save_current_game(self):
+        """Save the current game state for the user."""
+        user = self.user_manager.current_user
+        if user and self.game and not self.game.is_game_over:
+            if self.game.has_active_game():
+                self.user_manager.save_game_state(user.id, self.game.to_dict())
     
     def _render_game(self):
         """Render the game screen."""
@@ -704,9 +777,12 @@ class BlockBlastApp:
     
     def _get_board_cell_color(self, row: int, col: int) -> Tuple[int, int, int]:
         """Get color for a filled board cell."""
-        # Use a consistent color based on position (creates pattern)
-        idx = (row * 3 + col * 7) % len(BLOCK_COLORS_PALETTE)
-        return BLOCK_COLORS_PALETTE[idx]
+        # Use the stored color from the board
+        color = self.game.board.get_cell_color(row, col)
+        if color:
+            return color
+        # Fallback to a default color if no color stored (shouldn't happen)
+        return BLOCK_COLORS_PALETTE[0]
     
     def _draw_ghost_piece(self):
         """Draw ghost piece showing placement preview."""
@@ -925,13 +1001,17 @@ class BlockBlastApp:
         self.user_manager.update_statistics(
             user.id,
             score=self.game.score,
-            lines_cleared=0,  # Would need to track this in Game
-            combo=self.game.combo_streak,
-            streak=self.game.combo_streak,
-            blocks_placed=0,  # Would need to track this
+            lines_cleared=self.game.total_lines_cleared,
+            combo=self.game.best_combo_this_game,
+            streak=self.game.best_combo_this_game,
+            blocks_placed=self.game.total_blocks_placed,
+            block_types=self.game.blocks_placed_by_type,
             game_ended=True,
             time_seconds=game_time
         )
+        
+        # Clear saved game since game is over
+        self.user_manager.clear_saved_game(user.id)
     
     def _on_game_click(self, pos: Tuple[int, int]):
         """Handle click in game screen."""
@@ -940,6 +1020,8 @@ class BlockBlastApp:
             if btn.rect.collidepoint(pos):
                 action = getattr(btn, '_action', None)
                 if action == "back":
+                    # Save game state before going back
+                    self._save_current_game()
                     self.current_screen = Screen.HOME
                     return
                 elif action == "new_game" or action == "play_again":

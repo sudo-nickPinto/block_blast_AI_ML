@@ -5,7 +5,7 @@ Manages the 8x8 game grid, block placement, and line clearing.
 """
 
 import numpy as np
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, Dict
 from dataclasses import dataclass
 
 
@@ -26,6 +26,8 @@ class Board:
     - 0 = empty cell
     - 1 = filled cell
     
+    Additionally, a color grid stores the RGB color for each filled cell.
+    
     Coordinate system:
     - (0, 0) is top-left
     - row increases downward
@@ -33,17 +35,20 @@ class Board:
     
     Attributes:
         grid: 8x8 numpy array representing the board state
+        colors: Dict mapping (row, col) to RGB tuple for filled cells
         size: Tuple of (rows, cols) = (8, 8)
     """
     
     SIZE = 8
     
-    def __init__(self, grid: Optional[np.ndarray] = None):
+    def __init__(self, grid: Optional[np.ndarray] = None, 
+                 colors: Optional[Dict[Tuple[int, int], Tuple[int, int, int]]] = None):
         """
         Initialize the board.
         
         Args:
             grid: Optional initial grid state. If None, creates empty board.
+            colors: Optional dict of (row, col) -> RGB color for filled cells.
         """
         if grid is not None:
             if grid.shape != (self.SIZE, self.SIZE):
@@ -51,14 +56,18 @@ class Board:
             self.grid = grid.copy().astype(np.int8)
         else:
             self.grid = np.zeros((self.SIZE, self.SIZE), dtype=np.int8)
+        
+        # Color storage: (row, col) -> RGB tuple
+        self.colors: Dict[Tuple[int, int], Tuple[int, int, int]] = colors.copy() if colors else {}
     
     def copy(self) -> 'Board':
         """Create a deep copy of the board."""
-        return Board(self.grid.copy())
+        return Board(self.grid.copy(), self.colors.copy())
     
     def reset(self) -> None:
         """Clear the board to empty state."""
         self.grid.fill(0)
+        self.colors.clear()
     
     def get_cell(self, row: int, col: int) -> int:
         """
@@ -131,13 +140,15 @@ class Board:
         return True
     
     def place_block(self, block_cells: List[Tuple[int, int]], 
-                    position: Tuple[int, int]) -> int:
+                    position: Tuple[int, int],
+                    color: Optional[Tuple[int, int, int]] = None) -> int:
         """
         Place a block on the board.
         
         Args:
             block_cells: List of (row_offset, col_offset) for block cells
             position: (row, col) anchor position for placement
+            color: RGB tuple for the block color (optional)
             
         Returns:
             Number of cells placed
@@ -155,9 +166,24 @@ class Board:
             r = anchor_row + dr
             c = anchor_col + dc
             self.grid[r, c] = 1
+            if color:
+                self.colors[(r, c)] = color
             cells_placed += 1
         
         return cells_placed
+    
+    def get_cell_color(self, row: int, col: int) -> Optional[Tuple[int, int, int]]:
+        """
+        Get the color of a filled cell.
+        
+        Args:
+            row: Row index (0-7)
+            col: Column index (0-7)
+            
+        Returns:
+            RGB tuple if cell is filled and has color, None otherwise
+        """
+        return self.colors.get((row, col))
     
     def check_lines(self) -> ClearResult:
         """
@@ -216,10 +242,16 @@ class Board:
         # Clear rows
         for row in result.rows_cleared:
             self.grid[row, :] = 0
+            # Clear colors for this row
+            for col in range(self.SIZE):
+                self.colors.pop((row, col), None)
         
         # Clear columns
         for col in result.cols_cleared:
             self.grid[:, col] = 0
+            # Clear colors for this column
+            for row in range(self.SIZE):
+                self.colors.pop((row, col), None)
         
         return result
     
