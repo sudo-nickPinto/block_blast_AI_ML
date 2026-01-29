@@ -1,7 +1,8 @@
 """
 Blocks module for Block Blast game.
 
-Defines all block shapes and provides block generation.
+Defines all 19 canonical block shapes from Block Blast.
+Note: Block Blast does NOT allow rotation - each shape is unique.
 """
 
 import numpy as np
@@ -16,10 +17,10 @@ class Block:
     Represents a placeable block shape.
     
     Attributes:
-        name: Human-readable identifier (e.g., "L3", "I4", "square2")
+        name: Human-readable identifier (e.g., "L", "I4", "square2")
         shape: 2D numpy array defining the block shape (1s mark filled cells)
         cells: List of (row, col) offsets from anchor point (top-left)
-        color: RGB tuple for rendering (optional, assigned by UI)
+        color: RGB tuple for rendering (assigned randomly from palette)
     """
     name: str
     shape: np.ndarray
@@ -72,115 +73,75 @@ class Block:
 
 
 # ============================================================================
-# BLOCK DEFINITIONS
-# All shapes from the original Block Blast game
+# BLOCK BLAST COLOR PALETTE
+# Vibrant colors matching the original game aesthetic
 # ============================================================================
 
-# Color palette for different block types
-BLOCK_COLORS = {
-    'dot': (255, 200, 100),      # Yellow
-    'i': (100, 200, 255),        # Blue
-    'square': (255, 150, 100),   # Orange
-    'l': (150, 255, 150),        # Green
-    't': (200, 150, 255),        # Purple
-    's': (255, 150, 200),        # Pink
-    'big': (100, 255, 200),      # Cyan
-}
+BLOCK_COLORS_PALETTE = [
+    (255, 107, 107),   # Red
+    (255, 159, 67),    # Orange  
+    (254, 202, 87),    # Yellow
+    (29, 209, 161),    # Green/Teal
+    (84, 160, 255),    # Blue
+    (95, 39, 205),     # Purple/Indigo
+    (200, 130, 255),   # Violet/Lavender
+    (255, 121, 198),   # Pink
+    (0, 210, 211),     # Cyan
+]
 
-# Shape definitions as 2D lists (converted to numpy arrays)
+
+# ============================================================================
+# THE 19 CANONICAL BLOCK BLAST SHAPES
+# No rotations - Block Blast does not allow piece rotation
+# ============================================================================
+
 BLOCK_SHAPES: Dict[str, List[List[int]]] = {
-    # === SINGLE CELL ===
+    # === 1. SINGLE CELL (1 block) ===
     "dot": [[1]],
     
-    # === HORIZONTAL LINES ===
-    "i2h": [[1, 1]],
-    "i3h": [[1, 1, 1]],
-    "i4h": [[1, 1, 1, 1]],
-    "i5h": [[1, 1, 1, 1, 1]],
+    # === 2-3. DOMINO PIECES (2 blocks) ===
+    "domino_h": [[1, 1]],           # Horizontal 1x2
+    "domino_v": [[1], [1]],         # Vertical 2x1
     
-    # === VERTICAL LINES ===
-    "i2v": [[1], [1]],
-    "i3v": [[1], [1], [1]],
-    "i4v": [[1], [1], [1], [1]],
-    "i5v": [[1], [1], [1], [1], [1]],
+    # === 4-5. TRIOMINO LINES (3 blocks) ===
+    "i3_h": [[1, 1, 1]],            # Horizontal 1x3
+    "i3_v": [[1], [1], [1]],        # Vertical 3x1
     
-    # === SQUARES ===
-    "square2": [[1, 1], [1, 1]],
-    "square3": [[1, 1, 1], [1, 1, 1], [1, 1, 1]],
+    # === 6-7. I-PIECES (4 blocks) ===
+    "i4_h": [[1, 1, 1, 1]],         # Horizontal 1x4
+    "i4_v": [[1], [1], [1], [1]],   # Vertical 4x1
     
-    # === L-SHAPES (4 rotations each) ===
-    # Small L (3 cells)
-    "l3_0": [[1, 0], [1, 1]],
-    "l3_90": [[1, 1], [1, 0]],
-    "l3_180": [[1, 1], [0, 1]],
-    "l3_270": [[0, 1], [1, 1]],
+    # === 8-9. LONG I-PIECES (5 blocks) ===
+    "i5_h": [[1, 1, 1, 1, 1]],              # Horizontal 1x5
+    "i5_v": [[1], [1], [1], [1], [1]],      # Vertical 5x1
     
-    # Medium L (4 cells, 2x3)
-    "l4_0": [[1, 0], [1, 0], [1, 1]],
-    "l4_90": [[1, 1, 1], [1, 0, 0]],
-    "l4_180": [[1, 1], [0, 1], [0, 1]],
-    "l4_270": [[0, 0, 1], [1, 1, 1]],
+    # === 10-11. SQUARES ===
+    "square_2x2": [[1, 1], [1, 1]],                         # 2x2 square (4 blocks)
+    "square_3x3": [[1, 1, 1], [1, 1, 1], [1, 1, 1]],       # 3x3 square (9 blocks)
     
-    # Medium L mirrored (J-shape)
-    "j4_0": [[0, 1], [0, 1], [1, 1]],
-    "j4_90": [[1, 0, 0], [1, 1, 1]],
-    "j4_180": [[1, 1], [1, 0], [1, 0]],
-    "j4_270": [[1, 1, 1], [0, 0, 1]],
+    # === 12-13. L-SHAPES (5 blocks each) ===
+    "L_shape": [[1, 0, 0], [1, 0, 0], [1, 1, 1]],          # L facing right
+    "J_shape": [[0, 0, 1], [0, 0, 1], [1, 1, 1]],          # J (mirrored L)
     
-    # Big L (5 cells, 3x3)
-    "l5_0": [[1, 0, 0], [1, 0, 0], [1, 1, 1]],
-    "l5_90": [[1, 1, 1], [1, 0, 0], [1, 0, 0]],
-    "l5_180": [[1, 1, 1], [0, 0, 1], [0, 0, 1]],
-    "l5_270": [[0, 0, 1], [0, 0, 1], [1, 1, 1]],
+    # === 14. T-SHAPE (4 blocks) ===
+    "T_shape": [[1, 1, 1], [0, 1, 0]],
     
-    # Big L mirrored (Big J)
-    "j5_0": [[0, 0, 1], [0, 0, 1], [1, 1, 1]],
-    "j5_90": [[1, 0, 0], [1, 0, 0], [1, 1, 1]],
-    "j5_180": [[1, 1, 1], [1, 0, 0], [1, 0, 0]],
-    "j5_270": [[1, 1, 1], [0, 0, 1], [0, 0, 1]],
+    # === 15-16. S/Z SHAPES (4 blocks each) ===
+    "S_shape": [[0, 1, 1], [1, 1, 0]],                     # S zigzag
+    "Z_shape": [[1, 1, 0], [0, 1, 1]],                     # Z zigzag
     
-    # === T-SHAPES (4 rotations each) ===
-    "t4_0": [[1, 1, 1], [0, 1, 0]],
-    "t4_90": [[0, 1], [1, 1], [0, 1]],
-    "t4_180": [[0, 1, 0], [1, 1, 1]],
-    "t4_270": [[1, 0], [1, 1], [1, 0]],
+    # === 17-18. RECTANGLE (6 blocks) ===
+    "rect_2x3_h": [[1, 1, 1], [1, 1, 1]],                  # Horizontal 2x3
+    "rect_2x3_v": [[1, 1], [1, 1], [1, 1]],                # Vertical 3x2
     
-    # === S/Z SHAPES (2 rotations each) ===
-    "s_0": [[0, 1, 1], [1, 1, 0]],
-    "s_90": [[1, 0], [1, 1], [0, 1]],
-    
-    "z_0": [[1, 1, 0], [0, 1, 1]],
-    "z_90": [[0, 1], [1, 1], [1, 0]],
-    
-    # === SPECIAL SHAPES ===
-    # 2x3 rectangle
-    "rect_2x3h": [[1, 1, 1], [1, 1, 1]],
-    "rect_2x3v": [[1, 1], [1, 1], [1, 1]],
-    
-    # Corner (2x2 with one missing)
-    "corner_0": [[1, 1], [1, 0]],
-    "corner_90": [[1, 1], [0, 1]],
-    "corner_180": [[0, 1], [1, 1]],
-    "corner_270": [[1, 0], [1, 1]],
+    # === 19. SMALL L / CORNER (3 blocks) ===
+    "small_L": [[1, 0], [1, 1]],
 }
 
 
-def get_block_color(name: str) -> Tuple[int, int, int]:
-    """Get color for a block based on its name."""
-    if name == "dot":
-        return BLOCK_COLORS['dot']
-    elif name.startswith("i"):
-        return BLOCK_COLORS['i']
-    elif name.startswith("square"):
-        return BLOCK_COLORS['square']
-    elif name.startswith("l") or name.startswith("j"):
-        return BLOCK_COLORS['l']
-    elif name.startswith("t"):
-        return BLOCK_COLORS['t']
-    elif name.startswith("s") or name.startswith("z"):
-        return BLOCK_COLORS['s']
-    else:
-        return BLOCK_COLORS['big']
+def get_random_color() -> Tuple[int, int, int]:
+    """Get a random color from the Block Blast palette."""
+    return random.choice(BLOCK_COLORS_PALETTE)
 
 
 def create_block(name: str) -> Block:
@@ -188,10 +149,10 @@ def create_block(name: str) -> Block:
     Create a Block instance from a shape name.
     
     Args:
-        name: Name of the block shape (e.g., "i3h", "l4_0", "square2")
+        name: Name of the block shape (e.g., "i3_h", "L_shape", "square_2x2")
         
     Returns:
-        Block instance
+        Block instance with random color
         
     Raises:
         ValueError: If block name is not recognized
@@ -200,18 +161,18 @@ def create_block(name: str) -> Block:
         raise ValueError(f"Unknown block shape: {name}")
     
     shape = np.array(BLOCK_SHAPES[name], dtype=np.int8)
-    color = get_block_color(name)
+    color = get_random_color()
     
     return Block(name=name, shape=shape, color=color)
 
 
 def get_all_block_names() -> List[str]:
-    """Get list of all available block shape names."""
+    """Get list of all 19 canonical block shape names."""
     return list(BLOCK_SHAPES.keys())
 
 
 def get_all_blocks() -> List[Block]:
-    """Get list of all available blocks."""
+    """Get list of all 19 canonical blocks."""
     return [create_block(name) for name in BLOCK_SHAPES.keys()]
 
 
@@ -220,48 +181,52 @@ class BlockGenerator:
     Generates random blocks for the game.
     
     Uses weighted random selection to match Block Blast distribution.
-    Some blocks are more common than others.
+    Smaller/simpler blocks are more common than large complex ones.
     """
     
     # Block spawn weights (higher = more common)
-    # These are estimates and can be tuned
+    # Tuned to match Block Blast feel
     DEFAULT_WEIGHTS: Dict[str, float] = {
-        # Single cell - moderately common
-        "dot": 8,
+        # Single - common
+        "dot": 10,
         
-        # Lines - common for small, rare for large
-        "i2h": 12, "i2v": 12,
-        "i3h": 10, "i3v": 10,
-        "i4h": 6, "i4v": 6,
-        "i5h": 3, "i5v": 3,
+        # Dominoes - very common
+        "domino_h": 15,
+        "domino_v": 15,
+        
+        # Triominoes - common
+        "i3_h": 12,
+        "i3_v": 12,
+        
+        # I-4 pieces - moderately common
+        "i4_h": 8,
+        "i4_v": 8,
+        
+        # I-5 pieces - rare
+        "i5_h": 4,
+        "i5_v": 4,
         
         # Squares - 2x2 common, 3x3 rare
-        "square2": 12,
-        "square3": 2,
+        "square_2x2": 12,
+        "square_3x3": 2,
         
-        # Small L shapes - common
-        "l3_0": 8, "l3_90": 8, "l3_180": 8, "l3_270": 8,
+        # L/J shapes - moderately rare
+        "L_shape": 5,
+        "J_shape": 5,
         
-        # Medium L shapes - moderately common
-        "l4_0": 5, "l4_90": 5, "l4_180": 5, "l4_270": 5,
-        "j4_0": 5, "j4_90": 5, "j4_180": 5, "j4_270": 5,
-        
-        # Big L shapes - rare
-        "l5_0": 2, "l5_90": 2, "l5_180": 2, "l5_270": 2,
-        "j5_0": 2, "j5_90": 2, "j5_180": 2, "j5_270": 2,
-        
-        # T shapes - moderately common
-        "t4_0": 6, "t4_90": 6, "t4_180": 6, "t4_270": 6,
+        # T shape - moderately common
+        "T_shape": 8,
         
         # S/Z shapes - moderately common
-        "s_0": 6, "s_90": 6,
-        "z_0": 6, "z_90": 6,
+        "S_shape": 7,
+        "Z_shape": 7,
         
         # Rectangles - rare
-        "rect_2x3h": 3, "rect_2x3v": 3,
+        "rect_2x3_h": 4,
+        "rect_2x3_v": 4,
         
-        # Corners - common
-        "corner_0": 8, "corner_90": 8, "corner_180": 8, "corner_270": 8,
+        # Small L - common
+        "small_L": 10,
     }
     
     def __init__(self, weights: Optional[Dict[str, float]] = None, seed: Optional[int] = None):
