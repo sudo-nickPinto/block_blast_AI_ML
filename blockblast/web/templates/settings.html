@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block title %}Block Blast - Settings{% endblock %}
+
+{% block extra_css %}
+<style>
+.settings-screen {
+    min-height: 100vh;
+    padding: var(--space-lg);
+}
+
+.settings-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-xl);
+}
+
+.settings-header h1 {
+    flex: 1;
+    text-align: center;
+}
+
+.settings-section {
+    max-width: 400px;
+    margin: 0 auto var(--space-xl);
+}
+
+.settings-section h3 {
+    margin-bottom: var(--space-md);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-md);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    margin-bottom: var(--space-sm);
+}
+
+.setting-label {
+    font-weight: 600;
+}
+
+.setting-description {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+/* Toggle switch */
+.toggle {
+    position: relative;
+    width: 50px;
+    height: 28px;
+    background: var(--bg-secondary);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.toggle.active {
+    background: var(--accent);
+}
+
+.toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.3s ease;
+}
+
+.toggle.active::after {
+    transform: translateX(22px);
+}
+
+/* Slider */
+.slider-container {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.slider {
+    -webkit-appearance: none;
+    width: 120px;
+    height: 6px;
+    background: var(--bg-secondary);
+    border-radius: 3px;
+    outline: none;
+}
+
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.slider-value {
+    min-width: 40px;
+    text-align: right;
+    font-weight: 600;
+}
+
+/* Theme buttons */
+.theme-buttons {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+.theme-btn {
+    flex: 1;
+    padding: var(--space-md);
+    border: 2px solid var(--border-color);
+    border-radius: var(--border-radius);
+    text-align: center;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.theme-btn:hover {
+    border-color: var(--accent);
+}
+
+.theme-btn.active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg-primary);
+}
+
+.theme-btn.dark {
+    background: #1a1a2e;
+    color: white;
+}
+
+.theme-btn.light {
+    background: #f5f6fa;
+    color: #2c3e50;
+}
+
+/* Profile button */
+.profile-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    width: 100%;
+    padding: var(--space-md);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.profile-btn:hover {
+    border-color: var(--accent);
+    background: var(--bg-card-hover);
+}
+
+.profile-btn .avatar {
+    width: 50px;
+    height: 50px;
+}
+
+.profile-btn .info {
+    flex: 1;
+    text-align: left;
+}
+
+.profile-btn .info h3 {
+    margin-bottom: 2px;
+}
+
+.profile-btn .info p {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.profile-btn .arrow {
+    font-size: 1.5rem;
+    color: var(--text-secondary);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-screen">
+    <header class="settings-header">
+        <button class="icon-btn" id="back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+        </button>
+        <h1>Settings</h1>
+        <div style="width: 44px;"></div>
+    </header>
+    
+    <div class="settings-section">
+        <h3>Profile</h3>
+        <button class="profile-btn" id="profile-btn">
+            <img class="avatar" id="user-avatar" src="" alt="Avatar">
+            <div class="info">
+                <h3 id="user-name">Player</h3>
+                <p>Tap to edit profile</p>
+            </div>
+            <span class="arrow">→</span>
+        </button>
+    </div>
+    
+    <div class="settings-section">
+        <h3>Theme</h3>
+        <div class="theme-buttons">
+            <button class="theme-btn dark" data-theme="dark">Dark</button>
+            <button class="theme-btn light" data-theme="light">Light</button>
+        </div>
+    </div>
+    
+    <div class="settings-section">
+        <h3>Audio</h3>
+        <div class="setting-row">
+            <div>
+                <div class="setting-label">Sound Effects</div>
+            </div>
+            <div class="toggle" id="sound-toggle"></div>
+        </div>
+        <div class="setting-row">
+            <div>
+                <div class="setting-label">Volume</div>
+            </div>
+            <div class="slider-container">
+                <input type="range" class="slider" id="volume-slider" min="0" max="100" value="50">
+                <span class="slider-value" id="volume-value">50%</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="settings-section">
+        <h3>Effects</h3>
+        <div class="setting-row">
+            <div>
+                <div class="setting-label">Particle Effects</div>
+                <div class="setting-description">Visual effects on line clears</div>
+            </div>
+            <div class="toggle" id="particles-toggle"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    let settings = {};
+    
+    async function loadSettings() {
+        try {
+            // Load user info
+            const userData = await API.users.list();
+            if (userData.current_user_id) {
+                const user = await API.users.get(userData.current_user_id);
+                document.getElementById('user-name').textContent = user.name;
+                
+                // Set avatar
+                const avatar = document.getElementById('user-avatar');
+                if (user.avatar_info && user.avatar_info.path) {
+                    avatar.src = user.avatar_info.path;
+                } else {
+                    avatar.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.id}`;
+                }
+            }
+            
+            // Load settings
+            settings = await API.settings.get();
+            
+            // Apply settings to UI
+            updateUI();
+        } catch (error) {
+            console.error('Failed to load settings:', error);
+        }
+    }
+    
+    function updateUI() {
+        // Sound toggle
+        const soundToggle = document.getElementById('sound-toggle');
+        if (settings.sound_enabled) {
+            soundToggle.classList.add('active');
+        }
+        
+        // Volume slider
+        const volumeSlider = document.getElementById('volume-slider');
+        volumeSlider.value = (settings.sound_volume || 0.5) * 100;
+        document.getElementById('volume-value').textContent = Math.round(volumeSlider.value) + '%';
+        
+        // Particles toggle
+        const particlesToggle = document.getElementById('particles-toggle');
+        if (settings.particle_effects) {
+            particlesToggle.classList.add('active');
+        }
+        
+        // Theme
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.theme === settings.theme_mode);
+        });
+    }
+    
+    async function saveSetting(key, value) {
+        try {
+            await API.settings.update({ [key]: value });
+        } catch (error) {
+            console.error('Failed to save setting:', error);
+        }
+    }
+    
+    // Event listeners
+    document.getElementById('back-btn').addEventListener('click', () => {
+        playSound('click');
+        window.location.href = '/home';
+    });
+    
+    document.getElementById('profile-btn').addEventListener('click', () => {
+        playSound('click');
+        window.location.href = '/users/profile';
+    });
+    
+    document.getElementById('sound-toggle').addEventListener('click', function() {
+        playSound('click');
+        this.classList.toggle('active');
+        const enabled = this.classList.contains('active');
+        saveSetting('sound_enabled', enabled);
+        window.soundManager?.setEnabled(enabled);
+    });
+    
+    document.getElementById('volume-slider').addEventListener('input', function() {
+        const value = this.value;
+        document.getElementById('volume-value').textContent = value + '%';
+        window.soundManager?.setVolume(value / 100);
+    });
+    
+    document.getElementById('volume-slider').addEventListener('change', function() {
+        saveSetting('sound_volume', this.value / 100);
+    });
+    
+    document.getElementById('particles-toggle').addEventListener('click', function() {
+        playSound('click');
+        this.classList.toggle('active');
+        saveSetting('particle_effects', this.classList.contains('active'));
+    });
+    
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            playSound('click');
+            document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            const theme = this.dataset.theme;
+            document.body.dataset.theme = theme;
+            document.body.className = 'theme-' + theme;
+            saveSetting('theme_mode', theme);
+        });
+    });
+    
+    loadSettings();
+})();
+</script>
+{% endblock %}

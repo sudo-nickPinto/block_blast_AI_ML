@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Block Blast: Revamped{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/splash.css') }}">
+{% endblock %}
+
+{% block body %}
+<div id="splash-screen">
+    <!-- Background particles -->
+    <div class="particle-container" id="particles"></div>
+    
+    <!-- Falling blocks animation -->
+    <div class="falling-blocks" id="falling-blocks"></div>
+    
+    <!-- Main logo container -->
+    <div class="logo-container">
+        <!-- Animated blocks forming the logo -->
+        <div class="logo-blocks">
+            <div class="block-row">
+                <div class="logo-block" style="--delay: 0.0s; --color: #ff6b6b;"></div>
+                <div class="logo-block" style="--delay: 0.1s; --color: #ffd93d;"></div>
+                <div class="logo-block" style="--delay: 0.2s; --color: #6bcb77;"></div>
+            </div>
+            <div class="block-row">
+                <div class="logo-block" style="--delay: 0.3s; --color: #4d96ff;"></div>
+                <div class="logo-block" style="--delay: 0.4s; --color: #ff6b6b;"></div>
+            </div>
+            <div class="block-row">
+                <div class="logo-block" style="--delay: 0.5s; --color: #a855f7;"></div>
+            </div>
+        </div>
+        
+        <!-- Title text -->
+        <h1 class="title">
+            <span class="title-main">Block Blast</span>
+            <span class="title-sub">: Revamped</span>
+        </h1>
+        
+        <!-- Loading indicator -->
+        <div class="loader">
+            <div class="loader-bar"></div>
+        </div>
+        
+        <!-- Tap to continue (appears after animation) -->
+        <p class="tap-hint">Tap anywhere to continue</p>
+    </div>
+    
+    <!-- Version badge -->
+    <div class="version-badge">v2.0</div>
+</div>
+
+<script src="{{ url_for('static', filename='js/splash.js') }}"></script>
+{% endblock %}

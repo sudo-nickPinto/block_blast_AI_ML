@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Block Blast - Home{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="home-screen">
+    <!-- User info header -->
+    <header class="user-header" id="user-header">
+        <div class="avatar-container">
+            <img id="user-avatar" src="" alt="Avatar" class="avatar">
+        </div>
+        <div class="user-info">
+            <h2 id="user-name">Player</h2>
+            <p class="high-score">Best: <span id="high-score">0</span></p>
+        </div>
+        <button class="icon-btn" id="switch-user-btn" title="Switch User">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </button>
+    </header>
+    
+    <!-- Main title -->
+    <div class="title-section">
+        <h1 class="game-title">
+            <span class="block-icon">🧱</span>
+            Block Blast
+        </h1>
+    </div>
+    
+    <!-- Menu buttons -->
+    <nav class="menu-buttons">
+        <button class="menu-btn primary" id="play-btn">
+            <span class="btn-icon">▶</span>
+            <span class="btn-text">Play</span>
+        </button>
+        
+        <button class="menu-btn" id="resume-btn" style="display: none;">
+            <span class="btn-icon">↩</span>
+            <span class="btn-text">Resume Game</span>
+        </button>
+        
+        <button class="menu-btn" id="stats-btn">
+            <span class="btn-icon">📊</span>
+            <span class="btn-text">Statistics</span>
+        </button>
+        
+        <button class="menu-btn" id="settings-btn">
+            <span class="btn-icon">⚙</span>
+            <span class="btn-text">Settings</span>
+        </button>
+    </nav>
+    
+    <!-- Decorative elements -->
+    <div class="deco-blocks">
+        <div class="deco-block" style="--x: 10%; --y: 20%; --color: #ff6b6b; --delay: 0s;"></div>
+        <div class="deco-block" style="--x: 85%; --y: 15%; --color: #ffd93d; --delay: 0.5s;"></div>
+        <div class="deco-block" style="--x: 15%; --y: 75%; --color: #6bcb77; --delay: 1s;"></div>
+        <div class="deco-block" style="--x: 80%; --y: 80%; --color: #4d96ff; --delay: 1.5s;"></div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}

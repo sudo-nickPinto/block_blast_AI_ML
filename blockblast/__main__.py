@@ -2,7 +2,8 @@
 Command-line interface for Block Blast AI/ML.
 
 Usage:
-    python -m blockblast play          # Start GUI game
+    python -m blockblast play          # Start GUI game (Pygame)
+    python -m blockblast play --web    # Start web UI (Flask)
     python -m blockblast play --terminal  # Terminal mode
     python -m blockblast train         # Train AI
     python -m blockblast --version     # Show version
@@ -32,6 +33,17 @@ def main():
         "--terminal", "-t",
         action="store_true",
         help="Run in terminal mode (no GUI)"
+    )
+    play_parser.add_argument(
+        "--web", "-w",
+        action="store_true",
+        help="Run web UI (Flask-based)"
+    )
+    play_parser.add_argument(
+        "--port", "-p",
+        type=int,
+        default=5000,
+        help="Port for web UI (default: 5000)"
     )
     play_parser.add_argument(
         "--ai", "-a",
@@ -71,6 +83,11 @@ def main():
         if args.terminal:
             from blockblast.ui.terminal import run_terminal_game
             run_terminal_game(ai_assist=args.ai)
+        elif args.web:
+            from blockblast.web import run_web_app
+            print(f"Starting Block Blast Web UI on http://127.0.0.1:{args.port}")
+            print("Press Ctrl+C to stop")
+            run_web_app(port=args.port, debug=True)
         else:
             from blockblast.ui.app import run_game
             run_game(ai_assist=args.ai)

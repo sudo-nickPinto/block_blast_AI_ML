@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Block Blast - Select Player{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/users.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="users-screen">
+    <header class="screen-header">
+        <h1>Select Player</h1>
+    </header>
+    
+    <!-- User list -->
+    <div class="user-list" id="user-list">
+        <!-- Users will be populated by JS -->
+    </div>
+    
+    <!-- Add new user button -->
+    <button class="add-user-btn" id="add-user-btn">
+        <span class="plus-icon">+</span>
+        <span>Add Player</span>
+    </button>
+    
+    <!-- User count -->
+    <p class="user-count" id="user-count">0 players</p>
+</div>
+
+<script src="{{ url_for('static', filename='js/users.js') }}"></script>
+{% endblock %}

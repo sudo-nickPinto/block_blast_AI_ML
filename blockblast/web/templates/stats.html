@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Block Blast - Statistics{% endblock %}
+
+{% block extra_css %}
+<style>
+.stats-screen {
+    min-height: 100vh;
+    padding: var(--space-lg);
+}
+
+.stats-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-xl);
+}
+
+.stats-header h1 {
+    flex: 1;
+    text-align: center;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-md);
+    max-width: 400px;
+    margin: 0 auto var(--space-xl);
+}
+
+.stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    padding: var(--space-lg);
+    text-align: center;
+}
+
+.stat-card.featured {
+    grid-column: span 2;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+}
+
+.stat-value {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1;
+}
+
+.stat-card.featured .stat-value {
+    font-size: 3.5rem;
+    color: white;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: var(--space-xs);
+}
+
+.stat-card.featured .stat-label {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.block-stats {
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.block-stats h3 {
+    margin-bottom: var(--space-md);
+    text-align: center;
+}
+
+.block-stat-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-sm) 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.block-stat-row:last-child {
+    border-bottom: none;
+}
+
+.block-preview {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.block-preview span {
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+}
+
+.block-name {
+    flex: 1;
+    font-weight: 600;
+}
+
+.block-count {
+    font-weight: 700;
+    color: var(--accent);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="stats-screen">
+    <header class="stats-header">
+        <button class="icon-btn" id="back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+        </button>
+        <h1>Statistics</h1>
+        <div style="width: 44px;"></div>
+    </header>
+    
+    <div class="stats-grid" id="stats-grid">
+        <div class="stat-card featured">
+            <div class="stat-value" id="high-score">0</div>
+            <div class="stat-label">High Score</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="games-played">0</div>
+            <div class="stat-label">Games Played</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="total-score">0</div>
+            <div class="stat-label">Total Score</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="lines-cleared">0</div>
+            <div class="stat-label">Lines Cleared</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="best-combo">0</div>
+            <div class="stat-label">Best Combo</div>
+        </div>
+    </div>
+    
+    <div class="block-stats" id="block-stats">
+        <h3>Blocks Placed</h3>
+        <!-- Populated by JS -->
+    </div>
+</div>
+
+<script>
+(function() {
+    const BLOCK_COLORS = {
+        'I': '#ff6b6b',
+        'O': '#ffd93d',
+        'T': '#a855f7',
+        'S': '#6bcb77',
+        'Z': '#ff9f43',
+        'L': '#4d96ff',
+        'J': '#fd79a8',
+        'dot': '#00cec9'
+    };
+    
+    async function loadStats() {
+        try {
+            const data = await API.users.list();
+            if (!data.current_user_id) {
+                window.location.href = '/users/';
+                return;
+            }
+            
+            const user = await API.users.get(data.current_user_id);
+            const stats = user.statistics || {};
+            
+            document.getElementById('high-score').textContent = stats.high_score || 0;
+            document.getElementById('games-played').textContent = stats.games_played || 0;
+            document.getElementById('total-score').textContent = formatNumber(stats.total_score || 0);
+            document.getElementById('lines-cleared').textContent = stats.total_lines_cleared || 0;
+            document.getElementById('best-combo').textContent = stats.best_combo || 0;
+            
+            // Block stats
+            const blockStats = stats.blocks_placed_by_type || {};
+            const container = document.getElementById('block-stats');
+            
+            Object.entries(BLOCK_COLORS).forEach(([type, color]) => {
+                const count = blockStats[type] || 0;
+                const row = document.createElement('div');
+                row.className = 'block-stat-row';
+                row.innerHTML = `
+                    <div class="block-preview">
+                        <span style="background: ${color};"></span>
+                    </div>
+                    <div class="block-name">${type === 'dot' ? '1x1' : type + '-Block'}</div>
+                    <div class="block-count">${count}</div>
+                `;
+                container.appendChild(row);
+            });
+        } catch (error) {
+            console.error('Failed to load stats:', error);
+        }
+    }
+    
+    function formatNumber(num) {
+        if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+        if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+        return num.toString();
+    }
+    
+    document.getElementById('back-btn').addEventListener('click', () => {
+        playSound('click');
+        window.location.href = '/home';
+    });
+    
+    loadStats();
+})();
+</script>
+{% endblock %}

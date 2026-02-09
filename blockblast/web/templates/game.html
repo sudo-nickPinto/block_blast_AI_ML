@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Block Blast - Play{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/game.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="game-screen">
+    <!-- Header with score -->
+    <header class="game-header">
+        <button class="icon-btn back-btn" id="back-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+        </button>
+        
+        <div class="score-display">
+            <div class="score-label">SCORE</div>
+            <div class="score-value" id="score">0</div>
+        </div>
+        
+        <div class="combo-display" id="combo-display">
+            <span class="combo-value">x<span id="combo">1</span></span>
+        </div>
+    </header>
+    
+    <!-- Game board -->
+    <div class="board-container">
+        <canvas id="game-board" width="400" height="400"></canvas>
+        
+        <!-- Score popup container -->
+        <div class="score-popups" id="score-popups"></div>
+        
+        <!-- Particle container -->
+        <div class="particles" id="particles"></div>
+    </div>
+    
+    <!-- Block tray -->
+    <div class="block-tray" id="block-tray">
+        <div class="block-slot" data-index="0">
+            <canvas class="block-canvas" width="120" height="120"></canvas>
+        </div>
+        <div class="block-slot" data-index="1">
+            <canvas class="block-canvas" width="120" height="120"></canvas>
+        </div>
+        <div class="block-slot" data-index="2">
+            <canvas class="block-canvas" width="120" height="120"></canvas>
+        </div>
+    </div>
+    
+    <!-- Game over overlay -->
+    <div class="game-over-overlay" id="game-over" style="display: none;">
+        <div class="game-over-content">
+            <h2>Game Over!</h2>
+            <div class="final-score">
+                <span class="label">Final Score</span>
+                <span class="value" id="final-score">0</span>
+            </div>
+            <div class="stats-row">
+                <div class="stat">
+                    <span class="stat-value" id="lines-cleared">0</span>
+                    <span class="stat-label">Lines</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value" id="blocks-placed">0</span>
+                    <span class="stat-label">Blocks</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value" id="best-combo">0</span>
+                    <span class="stat-label">Best Combo</span>
+                </div>
+            </div>
+            <div class="new-high-score" id="new-high-score" style="display: none;">
+                🎉 New High Score! 🎉
+            </div>
+            <button class="menu-btn primary" id="play-again-btn">Play Again</button>
+            <button class="menu-btn" id="home-btn">Home</button>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+<script src="{{ url_for('static', filename='js/game.js') }}"></script>
+{% endblock %}

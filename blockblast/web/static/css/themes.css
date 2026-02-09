@@ -1,0 +1,56 @@
+/* Theme support for Block Blast */
+
+/* Dark theme (default) */
+.theme-dark,
+[data-theme="dark"] {
+    --bg-primary: #1a1a2e;
+    --bg-secondary: #16213e;
+    --bg-card: rgba(255, 255, 255, 0.05);
+    --bg-card-hover: rgba(255, 255, 255, 0.1);
+    --text-primary: #ffffff;
+    --text-secondary: #a0a0a0;
+    --text-muted: #666666;
+    --border-color: rgba(255, 255, 255, 0.1);
+    --cell-bg: rgba(255, 255, 255, 0.03);
+    --cell-border: rgba(255, 255, 255, 0.08);
+}
+
+/* Light theme */
+.theme-light,
+[data-theme="light"] {
+    --bg-primary: #f5f6fa;
+    --bg-secondary: #dcdde1;
+    --bg-card: rgba(0, 0, 0, 0.03);
+    --bg-card-hover: rgba(0, 0, 0, 0.06);
+    --text-primary: #2c3e50;
+    --text-secondary: #7f8c8d;
+    --text-muted: #95a5a6;
+    --border-color: rgba(0, 0, 0, 0.1);
+    --cell-bg: rgba(0, 0, 0, 0.02);
+    --cell-border: rgba(0, 0, 0, 0.08);
+}
+
+/* Custom theme (hue-based) */
+.theme-custom,
+[data-theme="custom"] {
+    /* Base colors are set via CSS custom properties */
+    --bg-primary: hsl(var(--custom-hue, 220), 40%, 15%);
+    --bg-secondary: hsl(var(--custom-hue, 220), 45%, 20%);
+    --bg-card: hsla(var(--custom-hue, 220), 30%, 50%, 0.1);
+    --bg-card-hover: hsla(var(--custom-hue, 220), 30%, 50%, 0.15);
+    --accent: hsl(var(--custom-hue, 220), 80%, 60%);
+    --accent-light: hsl(var(--custom-hue, 220), 80%, 70%);
+    --accent-dark: hsl(var(--custom-hue, 220), 80%, 50%);
+    --accent-glow: hsla(var(--custom-hue, 220), 80%, 60%, 0.4);
+}
+
+/* Theme transition */
+body {
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.card,
+.menu-btn,
+.icon-btn {
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}

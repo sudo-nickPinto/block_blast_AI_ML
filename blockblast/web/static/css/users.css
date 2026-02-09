@@ -1,0 +1,156 @@
+/* User selection screen styles */
+
+.users-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-lg);
+}
+
+.users-screen .screen-header h1 {
+    animation: fadeInDown 0.5s ease;
+}
+
+/* User list */
+.user-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    padding: var(--space-md) 0;
+    overflow-y: auto;
+}
+
+.user-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md);
+    background: var(--bg-card);
+    border: 2px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    animation: fadeInUp 0.4s ease forwards;
+    opacity: 0;
+}
+
+.user-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--accent);
+    transform: translateX(5px);
+}
+
+.user-card:active {
+    transform: translateX(5px) scale(0.98);
+}
+
+.user-card .avatar {
+    width: 55px;
+    height: 55px;
+}
+
+.user-card-info {
+    flex: 1;
+}
+
+.user-card-info h3 {
+    font-size: 1.1rem;
+    margin-bottom: 2px;
+}
+
+.user-card-info p {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.user-card-info p span {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.user-card-actions {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+.user-card-actions .icon-btn {
+    width: 36px;
+    height: 36px;
+    opacity: 0.5;
+    transition: all var(--transition-fast);
+}
+
+.user-card-actions .icon-btn:hover {
+    opacity: 1;
+}
+
+.user-card-actions .icon-btn.delete:hover {
+    background: var(--danger);
+    color: white;
+}
+
+.user-card-actions .icon-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Add user button */
+.add-user-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    padding: var(--space-lg);
+    background: transparent;
+    border: 2px dashed var(--border-color);
+    border-radius: var(--border-radius-lg);
+    color: var(--text-secondary);
+    font-size: 1rem;
+    font-weight: 600;
+    transition: all var(--transition-fast);
+    animation: fadeIn 0.5s ease;
+    animation-delay: 0.3s;
+    animation-fill-mode: backwards;
+}
+
+.add-user-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--bg-card);
+}
+
+.add-user-btn .plus-icon {
+    font-size: 1.5rem;
+    font-weight: 300;
+}
+
+/* User count */
+.user-count {
+    text-align: center;
+    padding: var(--space-md);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* Empty state */
+.empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: var(--space-xl);
+    color: var(--text-secondary);
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: var(--space-md);
+    opacity: 0.3;
+}
+
+.empty-state h3 {
+    margin-bottom: var(--space-sm);
+}
