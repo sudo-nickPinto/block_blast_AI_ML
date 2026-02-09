@@ -259,6 +259,8 @@ class BlockBlastApp:
         self.editing_name = False
         self.name_input = ""
         self.hue_slider: Optional[Slider] = None
+        self.profile_edit_source: Screen = Screen.SETTINGS  # Track where we came from
+        self.has_unsaved_changes = False
         
         # Layout calculations
         self._calculate_layout()
@@ -380,18 +382,17 @@ class BlockBlastApp:
         if self.editing_name:
             if key == pygame.K_RETURN:
                 self.editing_name = False
-                # Save the name
-                if self.user_manager.current_user and self.name_input:
-                    self.user_manager.update_user_name(
-                        self.user_manager.current_user.id,
-                        self.name_input
-                    )
+                # Mark as having unsaved changes (don't auto-save here)
+                if self.name_input:
+                    self.has_unsaved_changes = True
             elif key == pygame.K_BACKSPACE:
                 self.name_input = self.name_input[:-1]
+                self.has_unsaved_changes = True
             elif key == pygame.K_ESCAPE:
                 self.editing_name = False
             elif unicode and len(self.name_input) < 20:
                 self.name_input += unicode
+                self.has_unsaved_changes = True
             return
         
         if key == pygame.K_ESCAPE:
@@ -561,6 +562,9 @@ class BlockBlastApp:
                         self.user_manager.select_user(user_id)
                         self.current_screen = Screen.PROFILE_EDIT
                         self.name_input = user.name
+                        self.selected_avatar_id = user.avatar_id
+                        self.profile_edit_source = Screen.USER_SELECT
+                        self.has_unsaved_changes = False
                     return
                 elif action == "delete_user" and user_id:
                     # Delete this user
@@ -575,6 +579,9 @@ class BlockBlastApp:
                         self.user_manager.select_user(user.id)
                         self.current_screen = Screen.PROFILE_EDIT
                         self.name_input = user.name
+                        self.selected_avatar_id = user.avatar_id
+                        self.profile_edit_source = Screen.USER_SELECT
+                        self.has_unsaved_changes = True  # New user needs saving
                     return
     
     # ========================================================================
@@ -1361,6 +1368,8 @@ class BlockBlastApp:
                     if user:
                         self.name_input = user.name
                         self.selected_avatar_id = user.avatar_id
+                        self.profile_edit_source = Screen.SETTINGS
+                        self.has_unsaved_changes = False
                     self.current_screen = Screen.PROFILE_EDIT
                 elif action == "theme_dark":
                     self.settings.set_theme_mode(ThemeMode.DARK)
@@ -1465,8 +1474,31 @@ class BlockBlastApp:
             btn._action = f"avatar_{avatar['id']}"
             self.buttons.append(btn)
         
+        # Unsaved changes indicator
+        if self.has_unsaved_changes:
+            unsaved_text = self.font_small.render("● Unsaved changes", True, (255, 180, 0))
+            self.screen.blit(unsaved_text, unsaved_text.get_rect(centerx=w//2, bottom=h - 130))
+        
+        # Buttons row: Cancel and Save
+        btn_width = 150
+        btn_spacing = 30
+        total_width = btn_width * 2 + btn_spacing
+        start_x = w // 2 - total_width // 2
+        
+        # Cancel button
+        cancel_rect = pygame.Rect(start_x, h - 85, btn_width, 50)
+        pygame.draw.rect(self.screen, self.theme.button_bg, cancel_rect, border_radius=10)
+        pygame.draw.rect(self.screen, self.theme.cell_border, cancel_rect, 2, border_radius=10)
+        cancel_text = self.font_medium.render("Cancel", True, self.theme.text_primary)
+        self.screen.blit(cancel_text, cancel_text.get_rect(center=cancel_rect.center))
+        
+        btn = Button(cancel_rect, "Cancel", self.font_medium,
+                    self.theme.button_bg, self.theme.button_hover, self.theme.text_primary)
+        btn._action = "cancel"
+        self.buttons.append(btn)
+        
         # Save button
-        save_rect = pygame.Rect(w//2 - 100, h - 80, 200, 50)
+        save_rect = pygame.Rect(start_x + btn_width + btn_spacing, h - 85, btn_width, 50)
         pygame.draw.rect(self.screen, self.theme.text_accent, save_rect, border_radius=10)
         save_text = self.font_medium.render("Save", True, self.theme.background)
         self.screen.blit(save_text, save_text.get_rect(center=save_rect.center))
@@ -1481,16 +1513,21 @@ class BlockBlastApp:
         for btn in self.buttons:
             if btn.rect.collidepoint(pos):
                 action = getattr(btn, '_action', None)
-                if action == "back":
+                if action == "back" or action == "cancel":
+                    # Discard changes and go back
                     self.editing_name = False
-                    self.current_screen = Screen.SETTINGS
+                    self.has_unsaved_changes = False
+                    self.current_screen = self.profile_edit_source
                 elif action == "edit_name":
                     self.editing_name = True
                     user = self.user_manager.current_user
                     if user:
                         self.name_input = user.name
                 elif action and action.startswith("avatar_"):
-                    self.selected_avatar_id = action.replace("avatar_", "")
+                    new_avatar_id = action.replace("avatar_", "")
+                    if new_avatar_id != self.selected_avatar_id:
+                        self.selected_avatar_id = new_avatar_id
+                        self.has_unsaved_changes = True
                 elif action == "save":
                     user = self.user_manager.current_user
                     if user:
@@ -1499,7 +1536,8 @@ class BlockBlastApp:
                         if self.selected_avatar_id:
                             self.user_manager.update_user_avatar(user.id, self.selected_avatar_id)
                     self.editing_name = False
-                    self.current_screen = Screen.SETTINGS
+                    self.has_unsaved_changes = False
+                    self.current_screen = self.profile_edit_source
 
 
 def run_game(ai_assist: bool = False) -> None:
